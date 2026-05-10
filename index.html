@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>巢 · Nest</title>
+<style>
+  :root {
+    --bg: #F4DCC4;
+    --paper: #FBF1DE;
+    --accent: #E07F6E;
+    --accent-d: #C45D4C;
+    --ink: #5A3525;
+    --ink-mute: #9C7B66;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start;
+    background: radial-gradient(circle at 50% 0%, #F8E8D0, #E8C9A6 70%, #C9A47E 100%);
+    padding: 32px 16px 60px;
+    font-family: "PingFang SC", "HarmonyOS Sans SC", -apple-system, sans-serif;
+    color: var(--ink);
+  }
+  .nest-header { text-align: center; margin-bottom: 18px; }
+  .nest-header h1 { font-size: 26px; font-weight: 700; letter-spacing: 4px; margin: 0; }
+  .nest-header p { font-size: 11px; color: #8B6240; margin: 4px 0 0; letter-spacing: 2px; }
+
+  .phone-frame {
+    width: 390px; height: 800px;
+    border-radius: 48px;
+    background: var(--bg);
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.6) inset,
+      0 30px 60px -10px rgba(95, 60, 30, 0.25),
+      0 8px 18px rgba(95, 60, 30, 0.12);
+    overflow: hidden;
+    position: relative;
+    border: 8px solid #2D1F15;
+    box-sizing: content-box;
+  }
+  .phone-notch {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    width: 110px; height: 28px; background: #1A1208;
+    border-radius: 18px; z-index: 100;
+  }
+
+  .screen {
+    position: relative; width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    background: var(--bg);
+  }
+  .status-bar {
+    height: 44px; padding: 14px 28px 0;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 14px; font-weight: 600; color: #1A1A1A;
+  }
+  .status-bar .mid { width: 110px; }
+
+  .top {
+    padding: 4px 24px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .top .title {
+    font-size: 22px; font-weight: 700; color: var(--ink);
+    letter-spacing: 2px;
+  }
+  .top .sub {
+    font-size: 11px; color: var(--ink-mute);
+    margin-top: 2px; letter-spacing: 1px;
+  }
+  .pill-mom {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    background: var(--paper);
+    font-size: 12px; font-weight: 600; color: var(--accent-d);
+    box-shadow: 0 2px 6px rgba(95,60,30,0.08);
+  }
+  .pill-mom .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgba(224,127,110,0.25);
+  }
+
+  .room-wrap {
+    flex: 1;
+    margin: 8px 22px 0;
+    border-radius: 26px;
+    background: linear-gradient(170deg, #F4E2CB 0%, #E8C9A6 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,0.4),
+      inset 0 0 60px rgba(120,75,40,0.08),
+      0 12px 28px rgba(95,60,30,0.10);
+    overflow: hidden;
+    padding: 18px 14px 10px;
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+  .room-img-box {
+    flex: 1;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .room-img-box svg {
+    width: 100%; height: 100%;
+    filter: drop-shadow(0 14px 22px rgba(95,60,30,0.22));
+    animation: floaty 6s ease-in-out infinite;
+  }
+  @keyframes floaty {
+    0%,100% { transform: translateY(0); }
+    50%     { transform: translateY(-6px); }
+  }
+  .room-wrap.pulse { animation: rp .6s ease; }
+  @keyframes rp { 50% { box-shadow: inset 0 0 0 2px rgba(228,127,110,0.55), inset 0 0 80px rgba(255,210,140,0.4), 0 12px 30px rgba(228,127,110,0.25); } }
+  /* warm "lit lamp" glow ambient on the room canvas */
+  .room-wrap::before {
+    content: ""; position: absolute;
+    width: 220px; height: 220px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,210,140,0.45), transparent 60%);
+    top: 30%; left: 50%; transform: translate(-50%, -30%);
+    pointer-events: none;
+  }
+
+  .room-caption {
+    text-align: center;
+    font-size: 11px;
+    color: var(--ink-mute);
+    letter-spacing: 1.5px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(90,53,37,0.15);
+  }
+  .room-caption b { color: var(--accent-d); font-weight: 600; }
+
+  .voice-zone {
+    padding: 18px 0 28px;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 10px;
+    background: linear-gradient(to top, var(--bg) 70%, transparent);
+  }
+  .hint {
+    font-size: 13px; font-weight: 500; color: var(--ink-mute);
+    letter-spacing: 1px;
+  }
+  .hint.recording { color: var(--accent-d); }
+  .mic-btn {
+    width: 88px; height: 88px;
+    border-radius: 50%;
+    border: none; padding: 0; cursor: pointer;
+    background: linear-gradient(160deg, #F2A597 0%, #D86E5C 100%);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow:
+      0 6px 16px rgba(216, 110, 92, 0.45),
+      inset 0 -4px 10px rgba(0,0,0,0.08),
+      inset 0 4px 10px rgba(255,255,255,0.5);
+    position: relative;
+    transition: transform .15s;
+  }
+  .mic-btn:active { transform: scale(0.96); }
+  .mic-btn::after {
+    content: "";
+    position: absolute; inset: -16px;
+    border-radius: 50%;
+    border: 3px solid var(--accent);
+    opacity: 0;
+    animation: pulse 2s ease-out infinite;
+  }
+  .mic-btn.recording::after { opacity: 1; }
+  @keyframes pulse {
+    0%   { transform: scale(0.85); opacity: 0.7; }
+    100% { transform: scale(1.6); opacity: 0; }
+  }
+
+  .overlay {
+    position: absolute; inset: 0; z-index: 50;
+    background: rgba(74,53,40,0.45);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    animation: fadein .2s ease;
+  }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .ov-card {
+    background: var(--paper);
+    border-radius: 24px;
+    padding: 26px 24px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    box-shadow: 0 18px 40px rgba(95,60,30,0.25);
+    max-width: 280px;
+  }
+  .ov-circle {
+    width: 84px; height: 84px; border-radius: 50%;
+    background: linear-gradient(160deg,#F2A597,#D86E5C);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 38px;
+    box-shadow: 0 6px 18px rgba(216,110,92,0.45);
+    animation: breath 2s ease-in-out infinite;
+  }
+  @keyframes breath { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .ov-text { font-size: 15px; font-weight: 600; color: var(--ink); text-align: center; line-height: 1.5; }
+  .ov-undo {
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(90,53,37,0.08); color: var(--ink-mute);
+    font-size: 12px; font-weight: 600;
+  }
+
+  /* ─── share bottom sheet ─── */
+  .sheet-bg {
+    position: absolute; inset: 0; z-index: 60;
+    background: rgba(74,53,40,0.45);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: flex-end;
+    animation: fadein .2s ease;
+  }
+  .sheet {
+    width: 100%;
+    background: var(--paper);
+    border-radius: 28px 28px 0 0;
+    padding: 10px 0 24px;
+    box-shadow: 0 -10px 30px rgba(95,60,30,0.25);
+    animation: slideup .3s cubic-bezier(.2,.8,.2,1);
+    max-height: 86%;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  @keyframes slideup { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .sheet-grip {
+    width: 40px; height: 4px; border-radius: 2px;
+    background: rgba(90,53,37,0.18);
+    margin: 0 auto 14px;
+  }
+  .sheet-photo {
+    position: relative;
+    margin: 0 18px;
+    height: 220px;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 6px 16px rgba(95,60,30,0.22);
+  }
+  .sheet-tag {
+    position: absolute;
+    top: 12px; left: 12px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    color: white;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 1px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  .sheet-body {
+    padding: 18px 22px 6px;
+    display: flex; flex-direction: column;
+  }
+  .sheet-when {
+    font-size: 11px; color: var(--ink-mute);
+    letter-spacing: 1px; margin-bottom: 6px;
+  }
+  .sheet-title {
+    font-size: 19px; font-weight: 700;
+    color: var(--ink); letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+  .sheet-note {
+    font-size: 14px; line-height: 1.7;
+    color: #6F4D38;
+    background: rgba(228,127,110,0.07);
+    border-left: 3px solid var(--accent);
+    padding: 12px 14px;
+    border-radius: 0 12px 12px 0;
+    margin-bottom: 18px;
+  }
+  .sheet-actions { display: flex; gap: 10px; }
+  .act {
+    flex: 1; padding: 13px;
+    border-radius: 14px; border: none;
+    font-size: 14px; font-weight: 700; letter-spacing: 1px;
+    cursor: pointer;
+  }
+  .act-soft {
+    background: rgba(90,53,37,0.06);
+    color: var(--ink-mute);
+  }
+  .act-primary {
+    background: linear-gradient(160deg, var(--accent), var(--accent-d));
+    color: white;
+    box-shadow: 0 4px 12px rgba(228,127,110,0.45);
+  }
+  .act-primary:active { transform: scale(0.97); }
+</style>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div class="nest-header">
+  <h1>巢 · N E S T</h1>
+  <p>不 打 扰 的 关 心</p>
+</div>
+
+<div class="phone-frame">
+  <div class="phone-notch"></div>
+  <div id="root" style="width:100%; height:100%;"></div>
+</div>
+
+<script type="text/babel" src="room.jsx"></script>
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const SHARES = {
+  window: { accent:'#9FC4D8', tag:'窗外此刻', when:'今天 8:42',
+    title:'波士顿下雪了',
+    note:'出门上课踩雪咯吱咯吱的。忘了带妈妈给的那双手套，指头冻起起来了也还豁 ❄️',
+    photo:'snow' },
+  bed: { accent:'#E7867A', tag:'今晚在追', when:'是今天 凌晨',
+    title:'重启人生 · 第 3 集',
+    note:'看着看着哭了一场。她说"如果人生可以重来"——你说要是重来你还会选我吗？ 😪',
+    photo:'tv' },
+  plant: { accent:'#94B58D', tag:'我的薄荷', when:'3 天前记录',
+    title:'【三周】又高了一节',
+    note:'能闻到味道了。妈妈那边的那盆还在阳台吗？',
+    photo:'plant' },
+  painting: { accent:'#D9A672', tag:'今天看到', when:'今天 17:20',
+    title:'Commonwealth 上的黄叶',
+    note:'今年这棵树黄得特别亮。拍了才记起去年今天是你生日。',
+    photo:'leaves' },
+  lamp: { accent:'#F4C58A', tag:'此刻心境', when:'正在发生',
+    title:'有点焦虑 · 论文还差 ½',
+    note:'写到一半卡住了。。。帮我加油。',
+    photo:'desk' },
+};
+
+function Photo({ kind, accent }) {
+  const inner = {
+    snow: (<g>
+      <rect width="320" height="180" fill="#D8E8F0"/>
+      <polygon points="0,180 80,140 160,160 220,130 320,150 320,180" fill="#A8B8C8"/>
+      <polygon points="0,180 100,150 200,165 280,135 320,155 320,180" fill="#F4F0E5"/>
+      <polygon points="40,170 75,135 110,170" fill="#7A8898"/>
+      <polygon points="180,170 215,140 250,170" fill="#7A8898"/>
+      <g fill="white">{Array.from({length:30}).map((_,i)=>(<circle key={i} cx={(i*43)%320} cy={(i*29)%160} r={1+(i%3)*0.5}/>))}</g>
+    </g>),
+    tv: (<g>
+      <rect width="320" height="180" fill="#1F1410"/>
+      <rect x="30" y="20" width="260" height="140" rx="8" fill="#3A2820"/>
+      <rect x="40" y="30" width="240" height="120" rx="4" fill="#7A4F3F"/>
+      <circle cx="160" cy="90" r="42" fill="#F4C58A" opacity="0.6"/>
+      <ellipse cx="140" cy="100" rx="22" ry="32" fill="#3A2820"/>
+      <ellipse cx="180" cy="100" rx="22" ry="32" fill="#3A2820"/>
+    </g>),
+    plant: (<g>
+      <rect width="320" height="180" fill="#F4E8D2"/>
+      <rect x="100" y="110" width="120" height="60" fill="#D9A672"/>
+      <rect x="100" y="110" width="120" height="6" fill="#A47242"/>
+      <ellipse cx="160" cy="60" rx="38" ry="54" fill="#7CA17A"/>
+      <ellipse cx="135" cy="75" rx="22" ry="34" fill="#94B58D"/>
+      <ellipse cx="185" cy="75" rx="22" ry="34" fill="#A8C49E"/>
+      <line x1="160" y1="50" x2="160" y2="110" stroke="#5A7A4E" strokeWidth="2"/>
+    </g>),
+    leaves: (<g>
+      <rect width="320" height="180" fill="#E5C97A"/>
+      {Array.from({length:14}).map((_,i)=>{const cx=20+i*22, cy=20+(i*37)%140; const cs=['#E07F4E','#D9A672','#C45D2C','#E7B66A']; return <ellipse key={i} cx={cx} cy={cy} rx="14" ry="7" transform={`rotate(${i*23} ${cx} ${cy})`} fill={cs[i%4]}/>;})}
+      <rect x="0" y="150" width="320" height="30" fill="#7A5530"/>
+    </g>),
+    desk: (<g>
+      <rect width="320" height="180" fill="#2A1F18"/>
+      <rect x="40" y="60" width="240" height="120" fill="#5A3F2E"/>
+      <rect x="60" y="75" width="100" height="70" fill="#F4E8D2"/>
+      <g fill="#9C7B66"><rect x="68" y="82" width="84" height="3"/><rect x="68" y="90" width="70" height="3"/><rect x="68" y="98" width="84" height="3"/><rect x="68" y="106" width="60" height="3"/><rect x="68" y="114" width="75" height="3"/></g>
+      <circle cx="220" cy="60" r="30" fill="#F4C58A" opacity="0.7"/>
+      <rect x="218" y="60" width="4" height="40" fill="#7A5530"/>
+    </g>),
+  }[kind];
+  return (<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"
+       style={{ width:'100%', height:'100%', display:'block', background:accent }}>{inner}</svg>);
+}
+
+function ShareSheet({ kind, onClose }) {
+  const s = SHARES[kind]; if (!s) return null;
+  return (
+    <div className="sheet-bg" onClick={onClose}>
+      <div className="sheet" onClick={e => e.stopPropagation()}>
+        <div className="sheet-grip"></div>
+        <div className="sheet-photo">
+          <Photo kind={s.photo} accent={s.accent}/>
+          <div className="sheet-tag" style={{ background: s.accent }}>{s.tag}</div>
+        </div>
+        <div className="sheet-body">
+          <div className="sheet-when">可可 · {s.when}</div>
+          <div className="sheet-title">{s.title}</div>
+          <div className="sheet-note">{s.note}</div>
+          <div className="sheet-actions">
+            <button className="act act-soft" onClick={onClose}>关上</button>
+            <button className="act act-primary" onClick={onClose}>抱抱 🤗</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [openSlot, setOpenSlot] = useState(null);
+  const [recording, setRecording] = useState(false);
+  const [voiceOv, setVoiceOv] = useState(null);
+
+  function start(e) { e?.preventDefault(); setRecording(true); }
+  function stop() {
+    if (!recording) return;
+    setRecording(false);
+    setVoiceOv({ ico: '🛏️', text: '"早点睡啊别熬夜" → 一床被子飞过去' });
+    setTimeout(() => setVoiceOv(null), 3000);
+  }
+
+  return (
+    <div className="screen">
+      <div className="status-bar">
+        <span>11:02</span>
+        <span className="mid"></span>
+        <span style={{ fontSize: 11 }}>●●● 5G ▮</span>
+      </div>
+
+      <div className="top">
+        <div>
+          <div className="title">可可的窝</div>
+          <div className="sub">上 课 中 · 22°C</div>
+        </div>
+        <span className="pill-mom"><span className="dot"></span>妈妈在</span>
+      </div>
+
+      <div className="room-wrap">
+        <div className="room-img-box">
+          <Room onTap={setOpenSlot} />
+        </div>
+        <div className="room-caption">
+          高亮处是 <b>可可</b> 刚分享的 · 点一下看看
+        </div>
+      </div>
+
+      <div className="voice-zone">
+        <div className={'hint' + (recording ? ' recording' : '')}>
+          {recording ? '正在听你说…' : '按住跟妈妈说句话'}
+        </div>
+        <button
+          className={'mic-btn' + (recording ? ' recording' : '')}
+          onMouseDown={start} onMouseUp={stop} onMouseLeave={stop}
+          onTouchStart={start} onTouchEnd={stop}
+        >
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="white">
+            <path d="M12 2c-1.7 0-3 1.3-3 3v7c0 1.7 1.3 3 3 3s3-1.3 3-3V5c0-1.7-1.3-3-3-3zm5 10c0 2.8-2.2 5-5 5s-5-2.2-5-5H5c0 3.5 2.6 6.4 6 6.9V21h2v-2.1c3.4-0.5 6-3.4 6-6.9h-2z"/>
+          </svg>
+        </button>
+      </div>
+
+      {openSlot && <ShareSheet kind={openSlot} onClose={() => setOpenSlot(null)}/>}
+
+      {voiceOv && (
+        <div className="overlay" onClick={() => setVoiceOv(null)}>
+          <div className="ov-card" onClick={e => e.stopPropagation()}>
+            <div className="ov-circle">{voiceOv.ico}</div>
+            <div className="ov-text">{voiceOv.text}</div>
+            <div className="ov-undo">↩ 5 秒内可撤回</div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
